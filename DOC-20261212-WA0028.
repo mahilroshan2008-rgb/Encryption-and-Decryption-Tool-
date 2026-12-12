@@ -1,0 +1,77 @@
+# File Encryption and Decryption Tool
+
+A local, educational Flask application that encrypts and decrypts files with a password.
+
+- **Cipher:** AES-256-GCM (authenticated encryption)
+- **Key derivation:** PBKDF2-HMAC-SHA256, 600,000 iterations, random 16-byte salt per file
+- **Storage:** SQLite stores metadata only (filename, operation, timestamp, status). Passwords, keys and file contents are never stored.
+
+> Use only files you own or are authorized to process. A lost password cannot be recovered.
+
+## Setup
+
+```bash
+# Linux / macOS
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+```powershell
+# Windows PowerShell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+## Run
+
+```bash
+python app.py
+```
+
+Open http://127.0.0.1:5000 (the server binds to the local machine only).
+
+## Use
+
+1. Choose a file and enter a password.
+2. **Encrypt** creates `encrypted/<name>.enc`.
+3. To restore, choose the `.enc` file, enter the same password and click **Decrypt**. The restored file is saved in `decrypted/`.
+4. The **History** page lists past operations.
+
+Existing output files are never overwritten (`name(1).enc`, `name(1).txt`, ...). Files are limited to 5 MB because the whole file is processed in memory.
+
+## Test
+
+```bash
+python test_tool.py
+```
+
+Runs test cases TC-01 to TC-07 in a temporary folder with a temporary database.
+
+## Project layout
+
+```
+app.py            Flask routes, validation, file handling
+crypto_utils.py   AES-256-GCM + PBKDF2 module and .enc file format
+database.py       SQLite history helper
+templates/        base.html, index.html, history.html, _table.html
+static/style.css  Styling
+test_tool.py      Automated tests (TC-01 .. TC-07)
+samples/          Harmless demo files
+screenshots/      Evidence screenshots from the running app
+encrypted/        Encrypted output (.enc)
+decrypted/        Restored output
+```
+
+## .enc file format
+
+```
+"FENC1" (5 bytes) | salt (16) | nonce (12) | ciphertext | GCM tag (16)
+```
+
+The 5-byte header is bound to the ciphertext as additional authenticated data.
+
+## Limitations
+
+Local single-user demo; no CSRF protection or accounts; whole-file in-memory processing (5 MB limit); decrypted files remain on disk until deleted; password strength determines security.
